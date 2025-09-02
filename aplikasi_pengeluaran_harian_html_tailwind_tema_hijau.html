@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aplikasi Pengeluaran Harian</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --ring: #22c55e; }
+    html, body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    .money-bg { background-image: radial-gradient(rgba(16,185,129,0.08) 1px, transparent 1px); background-size: 14px 14px; }
+    .scrollbar-hide::-webkit-scrollbar{ display:none; }
+    .scrollbar-hide{ -ms-overflow-style:none; scrollbar-width:none; }
+    .ring-focus:focus{ outline: none; box-shadow: 0 0 0 3px rgba(34,197,94,.4); }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-emerald-50 to-white min-h-screen text-slate-800">
+  <!-- Header -->
+  <header class="sticky top-0 z-10 bg-white/70 backdrop-blur border-b border-emerald-100">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Inline SVG uang -->
+        <div class="p-2 rounded-2xl bg-emerald-100">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-8 h-8">
+            <rect x="6" y="16" width="52" height="32" rx="6" fill="#10b981"/>
+            <rect x="10" y="20" width="44" height="24" rx="4" fill="#34d399"/>
+            <circle cx="32" cy="32" r="9" fill="#065f46"/>
+            <text x="32" y="36" text-anchor="middle" font-size="12" fill="#a7f3d0" font-family="Arial, Helvetica, sans-serif">Rp</text>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-emerald-700">Pengeluaran Harian</h1>
+          <p class="text-sm text-slate-500">Catat, pantau, dan hemat — semuanya dalam satu halaman.</p>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-2">
+        <button id="exportCSV" class="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition ring-focus">Export CSV</button>
+        <button id="clearAll" class="px-4 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50 transition ring-focus">Bersihkan Data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <!-- Kartu ringkas -->
+    <section class="grid sm:grid-cols-3 gap-4 mb-6">
+      <div class="rounded-2xl p-4 bg-white border border-emerald-100 shadow-sm money-bg">
+        <p class="text-sm text-slate-500">Total Hari Ini</p>
+        <p id="todayTotal" class="text-2xl font-bold text-emerald-700 mt-1">Rp0</p>
+      </div>
+      <div class="rounded-2xl p-4 bg-white border border-emerald-100 shadow-sm money-bg">
+        <p class="text-sm text-slate-500">Total Bulan Ini</p>
+        <p id="monthTotal" class="text-2xl font-bold text-emerald-700 mt-1">Rp0</p>
+      </div>
+      <div class="rounded-2xl p-4 bg-white border border-emerald-100 shadow-sm money-bg">
+        <p class="text-sm text-slate-500">Total Keseluruhan</p>
+        <p id="allTimeTotal" class="text-2xl font-bold text-emerald-700 mt-1">Rp0</p>
+      </div>
+    </section>
+
+    <!-- Form input -->
+    <section class="grid lg:grid-cols-3 gap-6 mb-8">
+      <div class="lg:col-span-1">
+        <div class="rounded-2xl p-5 bg-white border border-emerald-100 shadow-sm">
+          <h2 class="font-semibold text-emerald-700 mb-3">Tambah Pengeluaran</h2>
+          <form id="expenseForm" class="space-y-3">
+            <div>
+              <label class="block text-sm mb-1">Tanggal</label>
+              <input type="date" id="date" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:border-emerald-400 ring-focus" required />
+            </div>
+            <div>
+              <label class="block text-sm mb-1">Kategori</label>
+              <select id="category" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:border-emerald-400 ring-focus" required>
+                <option value="Makanan & Minuman">Makanan & Minuman</option>
+                <option value="Transportasi">Transportasi</option>
+                <option value="Tagihan">Tagihan</option>
+                <option value="Belanja">Belanja</option>
+                <option value="Kesehatan">Kesehatan</option>
+                <option value="Pendidikan">Pendidikan</option>
+                <option value="Hiburan">Hiburan</option>
+                <option value="Keluarga">Keluarga</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm mb-1">Catatan</label>
+              <input type="text" id="note" placeholder="Contoh: kopi pagi" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:border-emerald-400 ring-focus" />
+            </div>
+            <div>
+              <label class="block text-sm mb-1">Jumlah (Rp)</label>
+              <input type="number" id="amount" min="0" step="100" placeholder="contoh: 15000" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:border-emerald-400 ring-focus" required />
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="submit" class="flex-1 px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition">+ Tambah</button>
+              <button type="button" id="resetForm" class="px-4 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50">Reset</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Aksi mobile -->
+        <div class="mt-4 flex sm:hidden gap-2">
+          <button id="exportCSV_m" class="flex-1 px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 transition">Export CSV</button>
+          <button id="clearAll_m" class="flex-1 px-4 py-2 rounded-xl bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-50">Bersihkan</button>
+        </div>
+      </div>
+
+      <!-- Daftar & Filter -->
+      <div class="lg:col-span-2 space-y-4">
+        <div class="rounded-2xl p-5 bg-white border border-emerald-100 shadow-sm">
+          <div class="grid md:grid-cols-4 gap-3">
+            <div class="md:col-span-2">
+              <label class="block text-sm mb-1">Cari</label>
+              <input id="search" type="text" placeholder="Cari catatan atau jumlah…" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:border-emerald-400 ring-focus" />
+            </div>
+            <div>
+              <label class="block text-sm mb-1">Filter Kategori</label>
+              <select id="filterCategory" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:border-emerald-400 ring-focus">
+                <option value="">Semua</option>
+                <option>Makanan & Minuman</option>
+                <option>Transportasi</option>
+                <option>Tagihan</option>
+                <option>Belanja</option>
+                <option>Kesehatan</option>
+                <option>Pendidikan</option>
+                <option>Hiburan</option>
+                <option>Keluarga</option>
+                <option>Lainnya</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-sm mb-1">Dari</label>
+                <input id="fromDate" type="date" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:border-emerald-400 ring-focus" />
+              </div>
+              <div>
+                <label class="block text-sm mb-1">Sampai</label>
+                <input id="toDate" type="date" class="w-full px-3 py-2 rounded-xl border border-emerald-200 focus:border-emerald-400 ring-focus" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-white border border-emerald-100 shadow-sm overflow-hidden">
+          <div class="max-h-[60vh] overflow-auto scrollbar-hide">
+            <table class="w-full text-sm">
+              <thead class="bg-emerald-600 text-white sticky top-0">
+                <tr>
+                  <th class="text-left font-semibold px-4 py-3">Tanggal</th>
+                  <th class="text-left font-semibold px-4 py-3">Kategori</th>
+                  <th class="text-left font-semibold px-4 py-3">Catatan</th>
+                  <th class="text-right font-semibold px-4 py-3">Jumlah</th>
+                  <th class="text-center font-semibold px-4 py-3">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody" class="divide-y divide-emerald-50"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between px-4 py-3 bg-emerald-50 border-t border-emerald-100">
+            <p class="text-sm text-slate-600">Total ditampilkan: <span id="visibleTotal" class="font-semibold text-emerald-700">Rp0</span></p>
+            <div class="flex items-center gap-2">
+              <button id="sortLatest" class="px-3 py-2 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100">Terbaru</button>
+              <button id="sortAmount" class="px-3 py-2 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100">Terbesar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer kecil -->
+    <footer class="text-center text-xs text-slate-500 mt-10 pb-8">
+      Dibuat dengan <span class="text-emerald-600">Tailwind CSS</span>. Data tersimpan di <span class="font-semibold">peramban (localStorage)</span> Anda.
+    </footer>
+  </main>
+
+  <script>
+    // ===== Util =====
+    const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
+    const qs = (s, el=document) => el.querySelector(s);
+    const qsa = (s, el=document) => Array.from(el.querySelectorAll(s));
+    const todayStr = () => new Date().toISOString().slice(0,10);
+
+    // ===== State =====
+    const LS_KEY = 'expenseDataV1';
+    let data = load();
+
+    function load(){
+      try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; }
+    }
+    function save(){ localStorage.setItem(LS_KEY, JSON.stringify(data)); }
+
+    // ===== Elements =====
+    const form = qs('#expenseForm');
+    const dateEl = qs('#date');
+    const categoryEl = qs('#category');
+    const noteEl = qs('#note');
+    const amountEl = qs('#amount');
+    const tableBody = qs('#tableBody');
+    const searchEl = qs('#search');
+    const filterCategoryEl = qs('#filterCategory');
+    const fromDateEl = qs('#fromDate');
+    const toDateEl = qs('#toDate');
+
+    const todayTotalEl = qs('#todayTotal');
+    const monthTotalEl = qs('#monthTotal');
+    const allTimeTotalEl = qs('#allTimeTotal');
+    const visibleTotalEl = qs('#visibleTotal');
+
+    const exportBtn = qs('#exportCSV');
+    const exportBtnM = qs('#exportCSV_m');
+    const clearBtn = qs('#clearAll');
+    const clearBtnM = qs('#clearAll_m');
+
+    const sortLatestBtn = qs('#sortLatest');
+    const sortAmountBtn = qs('#sortAmount');
+
+    const resetFormBtn = qs('#resetForm');
+
+    // ===== Init =====
+    function init(){
+      dateEl.value = todayStr();
+      render();
+    }
+
+    // ===== Actions =====
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const item = {
+        id: crypto.randomUUID(),
+        date: dateEl.value || todayStr(),
+        category: categoryEl.value.trim(),
+        note: noteEl.value.trim(),
+        amount: Number(amountEl.value || 0)
+      };
+      if (!item.category || !item.amount || item.amount <= 0) return;
+      data.push(item);
+      save();
+      form.reset();
+      dateEl.value = todayStr();
+      render();
+    });
+
+    resetFormBtn.addEventListener('click', () => { form.reset(); dateEl.value = todayStr(); });
+
+    ;[searchEl, filterCategoryEl, fromDateEl, toDateEl].forEach(el => el.addEventListener('input', render));
+
+    sortLatestBtn.addEventListener('click', () => { data.sort((a,b)=> new Date(b.date)-new Date(a.date)); save(); render(); });
+    sortAmountBtn.addEventListener('click', () => { data.sort((a,b)=> b.amount-a.amount); save(); render(); });
+
+    function removeItem(id){
+      data = data.filter(x=>x.id!==id);
+      save();
+      render();
+    }
+
+    function startEdit(id){
+      const idx = data.findIndex(x=>x.id===id);
+      if (idx<0) return;
+      const row = qs(`[data-row="${id}"]`);
+      const item = data[idx];
+      row.innerHTML = `
+        <td class="px-4 py-3"><input type="date" value="${item.date}" class="px-2 py-1 rounded-lg border border-emerald-200 w-full" /></td>
+        <td class="px-4 py-3"><input type="text" value="${item.category}" class="px-2 py-1 rounded-lg border border-emerald-200 w-full" /></td>
+        <td class="px-4 py-3"><input type="text" value="${escapeHtml(item.note)}" class="px-2 py-1 rounded-lg border border-emerald-200 w-full" /></td>
+        <td class="px-4 py-3 text-right"><input type="number" value="${item.amount}" class="px-2 py-1 rounded-lg border border-emerald-200 w-full text-right" /></td>
+        <td class="px-4 py-3 text-center">
+          <button class="px-3 py-1 rounded-lg bg-emerald-600 text-white mr-2 save">Simpan</button>
+          <button class="px-3 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 cancel">Batal</button>
+        </td>`;
+      const [d,c,n,a] = qsa('input', row);
+      qs('.save', row).addEventListener('click', ()=>{
+        data[idx] = { ...item, date: d.value, category: c.value.trim(), note: n.value.trim(), amount: Number(a.value||0)};
+        save();
+        render();
+      });
+      qs('.cancel', row).addEventListener('click', render);
+    }
+
+    function escapeHtml(str=''){
+      return str.replace(/[&<>"]/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[s]));
+    }
+
+    function matchesFilters(item){
+      const q = searchEl.value.toLowerCase();
+      const cat = filterCategoryEl.value;
+      const fd = fromDateEl.value ? new Date(fromDateEl.value) : null;
+      const td = toDateEl.value ? new Date(toDateEl.value) : null;
+      const d = new Date(item.date);
+
+      const textOk = !q || item.note.toLowerCase().includes(q) || String(item.amount).includes(q);
+      const catOk = !cat || item.category === cat;
+      const dateOk = (!fd || d >= fd) && (!td || d <= td);
+      return textOk && catOk && dateOk;
+    }
+
+    function stats(){
+      const now = new Date();
+      const tStr = now.toISOString().slice(0,10);
+      const m = now.getMonth();
+      const y = now.getFullYear();
+
+      let today=0, month=0, all=0;
+      for(const it of data){
+        const d = new Date(it.date);
+        all += it.amount;
+        if (it.date === tStr) today += it.amount;
+        if (d.getMonth()===m && d.getFullYear()===y) month += it.amount;
+      }
+      return {today, month, all};
+    }
+
+    function render(){
+      // Rows
+      const frag = document.createDocumentFragment();
+      let visibleSum = 0;
+      for(const item of data){
+        if (!matchesFilters(item)) continue;
+        visibleSum += item.amount;
+        const tr = document.createElement('tr');
+        tr.setAttribute('data-row', item.id);
+        tr.className = 'hover:bg-emerald-50/60';
+        tr.innerHTML = `
+          <td class="px-4 py-3">${item.date}</td>
+          <td class="px-4 py-3">${item.category}</td>
+          <td class="px-4 py-3">${escapeHtml(item.note)}</td>
+          <td class="px-4 py-3 text-right font-semibold text-emerald-700">${IDR.format(item.amount)}</td>
+          <td class="px-4 py-3 text-center">
+            <button class="px-3 py-1 rounded-lg bg-white border border-emerald-200 text-emerald-700 hover:bg-emerald-100 mr-2 edit">Edit</button>
+            <button class="px-3 py-1 rounded-lg bg-rose-600 text-white hover:bg-rose-700 delete">Hapus</button>
+          </td>`;
+        frag.appendChild(tr);
+      }
+      tableBody.innerHTML = '';
+      tableBody.appendChild(frag);
+
+      // bind actions
+      qsa('tr', tableBody).forEach(row=>{
+        const id = row.getAttribute('data-row');
+        qs('.delete', row).addEventListener('click', ()=> removeItem(id));
+        qs('.edit', row).addEventListener('click', ()=> startEdit(id));
+      });
+
+      // totals
+      const {today, month, all} = stats();
+      todayTotalEl.textContent = IDR.format(today);
+      monthTotalEl.textContent = IDR.format(month);
+      allTimeTotalEl.textContent = IDR.format(all);
+      visibleTotalEl.textContent = IDR.format(visibleSum);
+    }
+
+    // ===== Export / Clear =====
+    function toCSV(){
+      const headers = ['id','date','category','note','amount'];
+      const rows = data.map(x=>[x.id, x.date, '"'+x.category.replaceAll('"','""')+'"', '"'+(x.note||'').replaceAll('"','""')+'"', x.amount].join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob(["\ufeff"+csv], {type:'text/csv;charset=utf-8;'}); // BOM for Excel
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'pengeluaran.csv';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function clearAll(){
+      if(!confirm('Yakin ingin menghapus semua data?')) return;
+      data = [];
+      save();
+      render();
+    }
+
+    exportBtn?.addEventListener('click', toCSV);
+    exportBtnM?.addEventListener('click', toCSV);
+    clearBtn?.addEventListener('click', clearAll);
+    clearBtnM?.addEventListener('click', clearAll);
+
+    // Boot
+    init();
+  </script>
+</body>
+</html>
